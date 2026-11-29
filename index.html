@@ -94,6 +94,17 @@ ol.rank li:first-child { border-top: 0; }
 .bar i { display: block; height: 100%; border-radius: 3px; }
 .num { font-weight: 700; font-variant-numeric: tabular-nums; text-align: left; direction: ltr; }
 .num small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; text-align: left; }
+.pb { color: var(--accent); font-weight: 600; }
+.mv { font-size: 11px; font-weight: 600; margin-inline-start: 6px; }
+.mv.up { color: var(--good); } .mv.down { color: var(--bad); } .mv.new { color: var(--muted); font-weight: 500; }
+.h2h { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.h2h:first-of-type { border-top: 0; }
+.h2h .nm { font-weight: 600; }
+.h2h .nm a { color: inherit; text-decoration: none; }
+.h2h .rec2 { font-weight: 700; font-variant-numeric: tabular-nums; direction: ltr; }
+.h2h .split { grid-column: 1 / -1; display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--surface-2); }
+.h2h .split i { display: block; height: 100%; }
+.h2h .sub2 { grid-column: 1 / -1; font-size: 12px; color: var(--muted); margin-top: -1px; }
 .unranked { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 13px; }
 .empty { color: var(--muted); text-align: center; padding: 18px 0; }
 .note { color: var(--muted); font-size: 13px; margin: -4px 0 14px; text-align: center; }
@@ -236,7 +247,12 @@ function renderToday() {
   const first = D.days[0] || D.today;
   const cards = D.games.map(g => {
     const list = withPlaces(D.rows.filter(r => r.d === d && r.g === g).sort((a, b) => b.s - a.s).map(r => ({ ...r, v: r.s })), 'v');
-    const body = list.length ? rankList(list, { color: D.gameColor[g] }) : `<div class="empty">אף אחד עוד לא שיחק</div>`;
+    // 🎉 when the score beats everything this player scored in this game before (needs 2+ earlier games)
+    const pbFn = x => {
+      const before = D.rows.filter(r => r.n === x.n && r.g === g && r.d < d).map(r => r.s);
+      return before.length >= 2 && x.s > Math.max(...before) ? `<span class="pb">🎉 שיא אישי</span>` : '';
+    };
+    const body = list.length ? rankList(list, { color: D.gameColor[g], metaFn: pbFn }) : `<div class="empty">אף אחד עוד לא שיחק</div>`;
     return `<section class="card"><h2><span class="dot" style="background:${D.gameColor[g]}"></span>${esc(g)}<span class="sub">${list.length ? list.length + ' שחקנים' : ''}</span></h2>${body}</section>`;
   }).join('');
   return `<div class="daybar">
@@ -259,16 +275,24 @@ function renderWeek() {
     const ranked = withPlaces(all.filter(x => x.c >= D.minGames), 'v');
     const rest = all.filter(x => x.c < D.minGames);
     if (!all.length) return '';
+    // yesterday's ranking (its own 7-day window), to show who moved
+    const yPlace = Object.fromEntries(withPlaces(weekStats(g, addDays(D.today, -1)).filter(x => x.c >= D.minGames).sort((a, b) => b.v - a.v), 'v').map(x => [x.n, x.place]));
+    const move = x => {
+      const y = yPlace[x.n];
+      if (y === undefined) return `<span class="mv new">חדש בדירוג</span>`;
+      if (y === x.place) return '';
+      return y > x.place ? `<span class="mv up">▲${y - x.place}</span>` : `<span class="mv down">▼${x.place - y}</span>`;
+    };
     return `<section class="card"><h2><span class="dot" style="background:${D.gameColor[g]}"></span>${esc(g)}<span class="sub">ממוצע · משחקים</span></h2>
       ${ranked.length ? rankList(ranked, {
         color: D.gameColor[g],
-        metaFn: x => `${x.c} משחקים · שיא ${fmtN(x.best)}`,
+        metaFn: x => `${x.c} משחקים · שיא ${fmtN(x.best)}${move(x)}`,
         subFn: x => x.todayS !== undefined ? `היום ${fmtN(x.todayS)}` : '',
       }) : `<div class="empty">אף אחד עוד לא הגיע ל-${D.minGames} משחקים</div>`}
       ${rest.length ? `<div class="unranked">פחות מ-${D.minGames} משחקים: ${rest.map(x => `${esc(x.n)} <bdi>${fmtN(x.v)}</bdi> (${x.c === 1 ? 'משחק 1' : x.c + ' משחקים'})`).join(' · ')}</div>` : ''}
     </section>`;
   }).join('');
-  return `<p class="note">ממוצע של 7 הימים האחרונים (${shortDay(addDays(D.today, -6))} עד ${shortDay(D.today)}) · מדורגים רק מי ששיחקו לפחות ${D.minGames} פעמים</p><div class="grid">${cards}</div>`;
+  return `<p class="note">ממוצע של 7 הימים האחרונים (${shortDay(addDays(D.today, -6))} עד ${shortDay(D.today)}) · מדורגים רק מי ששיחקו לפחות ${D.minGames} פעמים · ▲▼ = תזוזה מאתמול</p><div class="grid">${cards}</div>`;
 }
 
 // ---------- players ----------
@@ -362,7 +386,38 @@ function renderPlayer(n) {
       <div class="stat"><b>${wins}</b><span>מקום ראשון ביום</span></div>
       <div class="stat"><b>${m[0] + m[1] + m[2]}</b><span>פודיומים</span></div>
     </div>
-    <div class="grid">${cards}</div>`;
+    <div class="grid">${cards}${headToHead(n)}</div>`;
+}
+
+// head to head: every day both played the same game counts as one match (higher score wins)
+function headToHead(n) {
+  const mine = {};
+  D.rows.filter(r => r.n === n).forEach(r => mine[`${r.g}|${r.d}`] = r.s);
+  const vs = {};
+  for (const r of D.rows) {
+    if (r.n === n) continue;
+    const s = mine[`${r.g}|${r.d}`];
+    if (s === undefined) continue;
+    const o = (vs[r.n] ||= { w: 0, l: 0, t: 0, games: {} });
+    if (s > r.s) o.w++; else if (s < r.s) o.l++; else o.t++;
+    const og = (o.games[r.g] ||= { w: 0, l: 0 });
+    if (s > r.s) og.w++; else if (s < r.s) og.l++;
+  }
+  const list = Object.entries(vs).map(([o, x]) => ({ o, ...x, total: x.w + x.l + x.t }))
+    .filter(x => x.total).sort((a, b) => b.total - a.total);
+  if (!list.length) return '';
+  return `<section class="card"><h2>⚔️ ראש בראש<span class="sub">כל יום ששניכם שיחקתם באותו משחק</span></h2>
+    ${list.map(x => {
+      const pct = Math.round(100 * (x.w + x.t / 2) / x.total);
+      const perGame = D.games.filter(g => x.games[g]).map(g => `${esc(g)} ${x.games[g].w}/${x.games[g].w + x.games[g].l}`).join(' · ');
+      return `<div class="h2h">
+        <span class="nm">מול <a href="#player/${encodeURIComponent(x.o)}">${esc(x.o)}</a></span>
+        <span class="rec2" style="color:${pct > 50 ? 'var(--good)' : pct < 50 ? 'var(--bad)' : 'var(--muted)'}">${pct}%</span>
+        <div class="split"><i style="width:${100 * x.w / x.total}%;background:var(--good)"></i><i style="width:${100 * x.t / x.total}%;background:var(--faint)"></i><i style="width:${100 * x.l / x.total}%;background:var(--bad)"></i></div>
+        <span class="sub2">${x.w} ניצחונות · ${x.l} הפסדים${x.t ? ` · ${x.t} תיקו` : ''} — ${perGame}</span>
+      </div>`;
+    }).join('')}
+  </section>`;
 }
 
 // ---------- records ----------
