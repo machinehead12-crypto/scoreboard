@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>טירוף המשחקים</title>
+<meta name="description" content="לוח התוצאות של טירוף המשחקים — היום, השבוע, שחקנים ושיאים">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f2ee; --surface: #ffffff; --surface-2: #f8f6f2; --line: #e6e1d8;
+  --text: #1d1b18; --muted: #77716a; --faint: #a7a097;
+  --accent: #e2553b; --accent-soft: #fde9e4;
+  --gold: #e0a400; --silver: #9aa3ad; --bronze: #c17a45;
+  --good: #1f9d6a; --bad: #d2463b;
+  --g0: #e2553b; --g1: #2f7fd8; --g2: #1f9d6a; --g3: #9b5de5; --g4: #e0a400; --g5: #d6457f;
+  --shadow: 0 1px 2px rgb(0 0 0 / .04), 0 4px 16px rgb(0 0 0 / .05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141311; --surface: #1e1c1a; --surface-2: #252320; --line: #34312d;
+    --text: #f1ede6; --muted: #a29b91; --faint: #6f6961;
+    --accent: #ff7a5c; --accent-soft: #3a231d;
+    --gold: #f2bd2c; --silver: #b4bcc5; --bronze: #d99460;
+    --good: #3cc58c; --bad: #ff6b5e;
+    --g0: #ff7a5c; --g1: #5aa2f0; --g2: #3cc58c; --g3: #b98cf2; --g4: #f2bd2c; --g5: #f06c9f;
+    --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 4px 16px rgb(0 0 0 / .25);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141311; --surface: #1e1c1a; --surface-2: #252320; --line: #34312d;
+  --text: #f1ede6; --muted: #a29b91; --faint: #6f6961;
+  --accent: #ff7a5c; --accent-soft: #3a231d;
+  --gold: #f2bd2c; --silver: #b4bcc5; --bronze: #d99460;
+  --good: #3cc58c; --bad: #ff6b5e;
+  --g0: #ff7a5c; --g1: #5aa2f0; --g2: #3cc58c; --g3: #b98cf2; --g4: #f2bd2c; --g5: #f06c9f;
+  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 4px 16px rgb(0 0 0 / .25);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: Rubik, system-ui, sans-serif; font-size: 15px; line-height: 1.45;
+}
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 16px 48px; }
+header { padding: 28px 0 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.01em; }
+h1 span { color: var(--accent); }
+.updated { color: var(--muted); font-size: 13px; }
+.theme-btn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--text);
+  border-radius: 999px; width: 36px; height: 36px; font-size: 16px; cursor: pointer; flex: none;
+}
+nav.tabs {
+  position: sticky; top: 0; z-index: 5; background: var(--bg);
+  display: flex; gap: 6px; padding: 10px 0; overflow-x: auto; scrollbar-width: none;
+}
+nav.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600;
+  padding: 9px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { background: var(--text); color: var(--bg); }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); }
+.card h2 { margin: 0 0 10px; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.sub { color: var(--muted); font-size: 13px; font-weight: 400; margin-inline-start: auto; }
+.daybar { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 16px; }
+.daybar button {
+  border: 1px solid var(--line); background: var(--surface); color: var(--text);
+  width: 38px; height: 38px; border-radius: 50%; font-size: 18px; cursor: pointer;
+}
+.daybar button:disabled { opacity: .35; cursor: default; }
+.daybar .lbl { min-width: 190px; text-align: center; font-weight: 600; }
+.daybar .lbl small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+ol.rank { list-style: none; margin: 0; padding: 0; }
+ol.rank li {
+  display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 8px;
+  padding: 8px 4px; border-top: 1px solid var(--line);
+}
+ol.rank li:first-child { border-top: 0; }
+.pos { font-weight: 700; color: var(--faint); text-align: center; font-size: 15px; }
+.pos.m { font-size: 19px; }
+.who { min-width: 0; }
+.who a { color: inherit; text-decoration: none; font-weight: 600; }
+.who a:hover { text-decoration: underline; }
+.who .meta { display: block; font-size: 12px; color: var(--muted); }
+.bar { height: 5px; border-radius: 3px; background: var(--surface-2); margin-top: 5px; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; }
+.num { font-weight: 700; font-variant-numeric: tabular-nums; text-align: left; direction: ltr; }
+.num small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; text-align: left; }
+.unranked { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 13px; }
+.empty { color: var(--muted); text-align: center; padding: 18px 0; }
+.note { color: var(--muted); font-size: 13px; margin: -4px 0 14px; text-align: center; }
+.pcards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.pcard { cursor: pointer; transition: transform .12s ease; text-align: start; font: inherit; color: inherit; width: 100%; }
+.pcard:hover { transform: translateY(-2px); }
+.pcard .name { font-size: 18px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 700; color: #fff; flex: none; font-size: 15px;
+}
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.stat { background: var(--surface-2); border-radius: 10px; padding: 7px 6px; text-align: center; }
+.stat b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 11px; color: var(--muted); }
+.medals { margin-top: 8px; font-size: 13px; color: var(--muted); display: flex; gap: 10px; }
+.back { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; padding: 4px 0 12px; }
+.phead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.phead .avatar { width: 52px; height: 52px; font-size: 22px; }
+.phead h2 { margin: 0; font-size: 24px; }
+.phead .meta { color: var(--muted); font-size: 13px; }
+.big-stats { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); margin-bottom: 14px; }
+.big-stats .stat b { font-size: 22px; }
+table.gt { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.gt th { color: var(--muted); font-weight: 500; font-size: 12px; text-align: start; padding: 4px 4px 8px; }
+table.gt td { padding: 6px 4px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.chart { width: 100%; height: auto; display: block; margin-top: 6px; }
+.chart text { fill: var(--muted); font-size: 10px; font-family: Rubik, sans-serif; }
+.chart .grid-l { stroke: var(--line); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.rec { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); }
+.rec:first-of-type { border-top: 0; }
+.rec .k { color: var(--muted); font-size: 13px; }
+.rec .v { font-weight: 700; text-align: left; font-variant-numeric: tabular-nums; }
+.rec .w { font-weight: 600; grid-column: 1 / -1; margin-top: -2px; }
+.rec .w small { color: var(--muted); font-weight: 400; }
+table.medal-t { width: 100%; border-collapse: collapse; }
+table.medal-t th { font-weight: 500; color: var(--muted); font-size: 12px; padding: 0 4px 8px; }
+table.medal-t td { padding: 7px 4px; border-top: 1px solid var(--line); text-align: center; font-variant-numeric: tabular-nums; }
+table.medal-t td:nth-child(2) { text-align: start; font-weight: 600; }
+.loading { text-align: center; color: var(--muted); padding: 60px 0; }
+.sec-title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 22px 0 10px; letter-spacing: .02em; }
+@media (max-width: 520px) {
+  h1 { font-size: 23px; }
+  .daybar .lbl { min-width: 0; flex: 1; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>טירוף <span>המשחקים</span> 🏆</h1>
+      <div class="updated" id="updated"></div>
+    </div>
+    <button class="theme-btn" id="theme" title="מצב תצוגה" aria-label="החלף מצב תצוגה">◐</button>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="today">היום</button>
+    <button class="tab" role="tab" data-tab="week">השבוע</button>
+    <button class="tab" role="tab" data-tab="players">שחקנים</button>
+    <button class="tab" role="tab" data-tab="records">שיאים</button>
+  </nav>
+  <main id="main"><div class="loading">טוען תוצאות…</div></main>
+</div>
+<script>
+const TZ = 'Asia/Jerusalem';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtN = n => Math.round(n).toLocaleString('en-US');
+const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayOf = t => dayFmt.format(new Date(t));
+const addDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const heDay = d => new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
+const shortDay = d => `${+d.slice(8)}.${+d.slice(5, 7)}`;
+const MEDAL = ['🥇', '🥈', '🥉'];
+const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+
+// theme toggle (remembered on this device only)
+(() => {
+  let t = null; try { t = localStorage.getItem('theme'); } catch (e) {}
+  if (t) document.documentElement.dataset.theme = t;
+  $('#theme').onclick = () => {
+    const dark = document.documentElement.dataset.theme
+      ? document.documentElement.dataset.theme === 'dark'
+      : matchMedia('(prefers-color-scheme: dark)').matches;
+    const next = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  };
+})();
+
+let D; // computed data
+function prepare(raw) {
+  const games = raw.games;
+  // one score per person per game per day: the latest one they posted (same rule as the bot)
+  const map = {};
+  for (const s of [...raw.scores].sort((a, b) => a.t - b.t)) {
+    const d = dayOf(s.t);
+    map[`${s.n}|${s.g}|${d}`] = { n: s.n, g: s.g, s: s.s, t: s.t, d };
+  }
+  const rows = Object.values(map).filter(r => games.includes(r.g));
+  const players = [...new Set(rows.map(r => r.n))];
+  const colorOf = {};
+  [...players].sort().forEach((p, i) => colorOf[p] = `hsl(${(i * 137.5 + 15) % 360} 55% 50%)`);
+  const gameColor = Object.fromEntries(games.map((g, i) => [g, `var(--g${i % 6})`]));
+  const days = [...new Set(rows.map(r => r.d))].sort();
+  // daily placings per game
+  const placings = []; // {n, g, d, place}
+  for (const d of days) for (const g of games) {
+    const list = rows.filter(r => r.d === d && r.g === g).sort((a, b) => b.s - a.s);
+    let place = 0, prev = null;
+    list.forEach((r, i) => { if (r.s !== prev) place = i + 1; prev = r.s; placings.push({ n: r.n, g, d, place }); });
+  }
+  return { games, minGames: raw.minGames || 3, rows, players, colorOf, gameColor, days, placings, today: dayOf(Date.now()), updated: raw.updated };
+}
+
+// ranking list markup
+function rankList(items, { valueKey = 'v', max, color, metaFn, subFn }) {
+  const top = max ?? Math.max(...items.map(x => x[valueKey]));
+  const low = Math.min(...items.map(x => x[valueKey]));
+  return `<ol class="rank">${items.map(x => {
+    const pos = x.place <= 3 ? `<span class="pos m">${MEDAL[x.place - 1]}</span>` : `<span class="pos">${x.place}</span>`;
+    const pct = top === low ? 100 : 35 + 65 * (x[valueKey] - low) / (top - low);
+    return `<li>${pos}<div class="who"><a href="#player/${encodeURIComponent(x.n)}">${esc(x.n)}</a>${metaFn ? `<span class="meta">${metaFn(x)}</span>` : ''}
+      <div class="bar"><i style="width:${pct}%;background:${color}"></i></div></div>
+      <div class="num">${fmtN(x[valueKey])}${subFn ? `<small>${subFn(x)}</small>` : ''}</div></li>`;
+  }).join('')}</ol>`;
+}
+const withPlaces = (list, key) => {
+  let place = 0, prev = null;
+  return list.map((x, i) => { if (x[key] !== prev) place = i + 1; prev = x[key]; return { ...x, place }; });
+};
+
+// ---------- today (any day) ----------
+let viewDay = null;
+function renderToday() {
+  const d = viewDay || D.today;
+  const first = D.days[0] || D.today;
+  const cards = D.games.map(g => {
+    const list = withPlaces(D.rows.filter(r => r.d === d && r.g === g).sort((a, b) => b.s - a.s).map(r => ({ ...r, v: r.s })), 'v');
+    // player's weekly average up to that day, for context
+    const wk = addDays(d, -6);
+    const body = list.length ? rankList(list, {
+      color: D.gameColor[g],
+      subFn: x => {
+        const prev = D.rows.filter(r => r.n === x.n && r.g === g && r.d >= wk && r.d < d).map(r => r.s);
+        if (!prev.length) return '';
+        const diff = x.s - avg(prev);
+        return `<span style="color:${diff >= 0 ? 'var(--good)' : 'var(--bad)'}">${diff >= 0 ? '▲' : '▼'} ${fmtN(Math.abs(diff))}</span> מהממוצע`;
+      },
+    }) : `<div class="empty">אף אחד עוד לא שיחק</div>`;
+    return `<section class="card"><h2><span class="dot" style="background:${D.gameColor[g]}"></span>${esc(g)}<span class="sub">${list.length ? list.length + ' שחקנים' : ''}</span></h2>${body}</section>`;
+  }).join('');
+  return `<div class="daybar">
+      <button id="prevDay" aria-label="יום קודם" ${d <= first ? 'disabled' : ''}>→</button>
+      <div class="lbl">${d === D.today ? 'היום' : d === addDays(D.today, -1) ? 'אתמול' : heDay(d)}<small>${d === D.today || d === addDays(D.today, -1) ? heDay(d) : d}</small></div>
+      <button id="nextDay" aria-label="יום הבא" ${d >= D.today ? 'disabled' : ''}>←</button>
+    </div><div class="grid">${cards}</div>`;
+}
+
+// ---------- week ----------
+function weekStats(g, end = D.today) {
+  const start = addDays(end, -6);
+  const per = {};
+  D.rows.filter(r => r.g === g && r.d >= start && r.d <= end).forEach(r => (per[r.n] ||= []).push(r));
+  return Object.entries(per).map(([n, rs]) => ({ n, v: avg(rs.map(r => r.s)), c: rs.length, best: Math.max(...rs.map(r => r.s)), todayS: rs.find(r => r.d === end)?.s }));
+}
+function renderWeek() {
+  const cards = D.games.map(g => {
+    const all = weekStats(g).sort((a, b) => b.v - a.v);
+    const ranked = withPlaces(all.filter(x => x.c >= D.minGames), 'v');
+    const rest = all.filter(x => x.c < D.minGames);
+    if (!all.length) return '';
+    return `<section class="card"><h2><span class="dot" style="background:${D.gameColor[g]}"></span>${esc(g)}<span class="sub">ממוצע · משחקים</span></h2>
+      ${ranked.length ? rankList(ranked, {
+        color: D.gameColor[g],
+        metaFn: x => `${x.c} משחקים · שיא ${fmtN(x.best)}`,
+        subFn: x => x.todayS !== undefined ? `היום ${fmtN(x.todayS)}` : '',
+      }) : `<div class="empty">אף אחד עוד לא הגיע ל-${D.minGames} משחקים</div>`}
+      ${rest.length ? `<div class="unranked">פחות מ-${D.minGames} משחקים: ${rest.map(x => `${esc(x.n)} <bdi>${fmtN(x.v)}</bdi> (${x.c === 1 ? 'משחק 1' : x.c + ' משחקים'})`).join(' · ')}</div>` : ''}
+    </section>`;
+  }).join('');
+  return `<p class="note">ממוצע של 7 הימים האחרונים (${shortDay(addDays(D.today, -6))} עד ${shortDay(D.today)}) · מדורגים רק מי ששיחקו לפחות ${D.minGames} פעמים</p><div class="grid">${cards}</div>`;
+}
+
+// ---------- players ----------
+function streaks(n) {
+  const set = new Set(D.rows.filter(r => r.n === n).map(r => r.d));
+  let longest = 0, run = 0, prev = null;
+  for (const d of [...set].sort()) { run = prev && addDays(prev, 1) === d ? run + 1 : 1; longest = Math.max(longest, run); prev = d; }
+  let cur = 0, d = set.has(D.today) ? D.today : addDays(D.today, -1);
+  while (set.has(d)) { cur++; d = addDays(d, -1); }
+  return { cur, longest, days: set.size };
+}
+function medalsOf(n) {
+  const m = [0, 0, 0];
+  D.placings.filter(p => p.n === n && p.place <= 3).forEach(p => m[p.place - 1]++);
+  return m;
+}
+const avatar = (n, cls = '') => `<span class="avatar ${cls}" style="background:${D.colorOf[n]}">${esc([...n][0] || '?')}</span>`;
+function renderPlayers() {
+  const list = D.players.map(n => ({ n, games: D.rows.filter(r => r.n === n).length, st: streaks(n), m: medalsOf(n) }))
+    .sort((a, b) => (b.m[0] - a.m[0]) || (b.games - a.games));
+  return `<div class="pcards">${list.map(p => `
+    <button class="card pcard" data-player="${esc(p.n)}">
+      <div class="name">${avatar(p.n)}${esc(p.n)}</div>
+      <div class="stats">
+        <div class="stat"><b>${p.games}</b><span>משחקים</span></div>
+        <div class="stat"><b>${p.st.days}</b><span>ימים</span></div>
+        <div class="stat"><b>${p.st.cur ? '🔥' + p.st.cur : '—'}</b><span>רצף</span></div>
+      </div>
+      <div class="medals"><span>🥇 ${p.m[0]}</span><span>🥈 ${p.m[1]}</span><span>🥉 ${p.m[2]}</span><span style="margin-inline-start:auto">מקומות יומיים</span></div>
+    </button>`).join('')}</div>`;
+}
+
+// line chart of one player's scores in one game, by day
+function chart(points, color) {
+  if (points.length < 2) return '';
+  const W = 340, H = 130, pl = 44, pr = 16, pt = 10, pb = 20;
+  const xs = points.map(p => Date.parse(p.d + 'T12:00:00Z'));
+  const ys = points.map(p => p.s);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  let y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (y0 === y1) { y0 -= 1; y1 += 1; }
+  const pad = (y1 - y0) * .12; y0 -= pad; y1 += pad;
+  // RTL page, but time runs left → right like every chart
+  const X = x => pl + (W - pl - pr) * (x1 === x0 ? .5 : (x - x0) / (x1 - x0));
+  const Y = y => pt + (H - pt - pb) * (1 - (y - y0) / (y1 - y0));
+  const path = points.map((p, i) => `${i ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(p.s).toFixed(1)}`).join('');
+  const a = avg(ys);
+  const ticks = [y1 - pad, (y0 + y1) / 2, y0 + pad];
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" style="direction:ltr" role="img" aria-label="גרף תוצאות">
+    ${ticks.map(t => `<line class="grid-l" x1="${pl}" x2="${W - pr}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${pl - 4}" y="${Y(t) + 3}" text-anchor="end">${fmtN(t)}</text>`).join('')}
+    <line x1="${pl}" x2="${W - pr}" y1="${Y(a)}" y2="${Y(a)}" stroke="${color}" stroke-dasharray="3 3" opacity=".5"/>
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${points.map((p, i) => `<circle cx="${X(xs[i])}" cy="${Y(p.s)}" r="3.2" fill="var(--surface)" stroke="${color}" stroke-width="2"><title>${shortDay(p.d)}: ${fmtN(p.s)}</title></circle>`).join('')}
+    <text x="${pl}" y="${H - 5}" text-anchor="start">${shortDay(points[0].d)}</text>
+    <text x="${W - pr}" y="${H - 5}" text-anchor="end">${shortDay(points[points.length - 1].d)}</text>
+  </svg>`;
+}
+function renderPlayer(n) {
+  if (!D.players.includes(n)) return `<button class="back" data-go="players">→ כל השחקנים</button><div class="empty">אין שחקן כזה</div>`;
+  const mine = D.rows.filter(r => r.n === n);
+  const st = streaks(n), m = medalsOf(n);
+  const wins = m[0];
+  const perGame = D.games.map(g => {
+    const rs = mine.filter(r => r.g === g).sort((a, b) => a.d.localeCompare(b.d));
+    if (!rs.length) return null;
+    const ss = rs.map(r => r.s);
+    const others = D.rows.filter(r => r.g === g);
+    const groupAvg = avg(others.map(r => r.s));
+    const wk = weekStats(g).filter(x => x.c >= D.minGames).sort((a, b) => b.v - a.v);
+    const wkPos = wk.findIndex(x => x.n === n);
+    return { g, rs, n: rs.length, avg: avg(ss), best: Math.max(...ss), worst: Math.min(...ss), last: rs[rs.length - 1], groupAvg, wkPos,
+      wins: D.placings.filter(p => p.n === n && p.g === g && p.place === 1).length };
+  }).filter(Boolean);
+  const cards = perGame.map(x => `
+    <section class="card"><h2><span class="dot" style="background:${D.gameColor[x.g]}"></span>${esc(x.g)}<span class="sub">${x.wkPos >= 0 ? `מקום ${x.wkPos + 1} השבוע` : ''}</span></h2>
+      <div class="stats">
+        <div class="stat"><b>${fmtN(x.avg)}</b><span>ממוצע</span></div>
+        <div class="stat"><b>${fmtN(x.best)}</b><span>שיא</span></div>
+        <div class="stat"><b>${x.wins}</b><span>ניצחונות</span></div>
+      </div>
+      ${chart(x.rs, D.gameColor[x.g])}
+      <div class="legend"><span>${x.n} משחקים</span><span>הכי נמוך ${fmtN(x.worst)}</span><span style="color:${x.avg >= x.groupAvg ? 'var(--good)' : 'var(--bad)'}">${x.avg >= x.groupAvg ? '▲' : '▼'} ${fmtN(Math.abs(x.avg - x.groupAvg))} מהממוצע של כולם</span></div>
+    </section>`).join('');
+  return `<button class="back" data-go="players">→ כל השחקנים</button>
+    <div class="phead">${avatar(n)}<div><h2>${esc(n)}</h2><div class="meta">משחק מאז ${heDay(mine.map(r => r.d).sort()[0])}</div></div></div>
+    <div class="big-stats">
+      <div class="stat"><b>${mine.length}</b><span>משחקים</span></div>
+      <div class="stat"><b>${st.days}</b><span>ימי משחק</span></div>
+      <div class="stat"><b>${st.cur ? '🔥 ' + st.cur : '—'}</b><span>רצף נוכחי</span></div>
+      <div class="stat"><b>${st.longest}</b><span>הרצף הכי ארוך</span></div>
+      <div class="stat"><b>${wins}</b><span>מקום ראשון ביום</span></div>
+      <div class="stat"><b>${m[0] + m[1] + m[2]}</b><span>פודיומים</span></div>
+    </div>
+    <div class="grid">${cards}</div>`;
+}
+
+// ---------- records ----------
+function renderRecords() {
+  const med = D.players.map(n => ({ n, m: medalsOf(n) })).filter(x => x.m.some(Boolean))
+    .sort((a, b) => b.m[0] - a.m[0] || b.m[1] - a.m[1] || b.m[2] - a.m[2]);
+  const medalTable = `<section class="card"><h2>🏅 טבלת מדליות<span class="sub">מקומות יומיים בכל המשחקים</span></h2>
+    <table class="medal-t"><thead><tr><th></th><th></th><th>🥇</th><th>🥈</th><th>🥉</th><th>סה"כ</th></tr></thead><tbody>
+    ${med.map((x, i) => `<tr><td>${i + 1}</td><td><a href="#player/${encodeURIComponent(x.n)}" style="color:inherit;text-decoration:none">${esc(x.n)}</a></td><td>${x.m[0]}</td><td>${x.m[1]}</td><td>${x.m[2]}</td><td><b>${x.m[0] + x.m[1] + x.m[2]}</b></td></tr>`).join('')}
+    </tbody></table></section>`;
+
+  const gameCards = D.games.map(g => {
+    const rs = D.rows.filter(r => r.g === g);
+    if (!rs.length) return '';
+    const best = [...rs].sort((a, b) => b.s - a.s)[0];
+    const worst = [...rs].sort((a, b) => a.s - b.s)[0];
+    // best average over all time (min games)
+    const per = {};
+    rs.forEach(r => (per[r.n] ||= []).push(r.s));
+    const bestAvg = Object.entries(per).filter(([, a]) => a.length >= D.minGames).map(([n, a]) => ({ n, v: avg(a), c: a.length })).sort((a, b) => b.v - a.v)[0];
+    const wins = {};
+    D.placings.filter(p => p.g === g && p.place === 1).forEach(p => wins[p.n] = (wins[p.n] || 0) + 1);
+    const topWins = Object.entries(wins).sort((a, b) => b[1] - a[1])[0];
+    const most = Object.entries(per).sort((a, b) => b[1].length - a[1].length)[0];
+    return `<section class="card"><h2><span class="dot" style="background:${D.gameColor[g]}"></span>${esc(g)}<span class="sub">${rs.length} משחקים</span></h2>
+      <div class="rec"><span class="k">🚀 התוצאה הכי גבוהה</span><span class="v">${fmtN(best.s)}</span><span class="w">${esc(best.n)} <small>· ${heDay(best.d)}</small></span></div>
+      ${bestAvg ? `<div class="rec"><span class="k">📈 הממוצע הכי גבוה (מאז ומעולם)</span><span class="v">${fmtN(bestAvg.v)}</span><span class="w">${esc(bestAvg.n)} <small>· ${bestAvg.c} משחקים</small></span></div>` : ''}
+      ${topWins ? `<div class="rec"><span class="k">👑 הכי הרבה ניצחונות יומיים</span><span class="v">${topWins[1]}</span><span class="w">${esc(topWins[0])}</span></div>` : ''}
+      <div class="rec"><span class="k">🎮 הכי הרבה משחקים</span><span class="v">${most[1].length}</span><span class="w">${esc(most[0])}</span></div>
+      <div class="rec"><span class="k">🫠 התוצאה הכי נמוכה</span><span class="v">${fmtN(worst.s)}</span><span class="w">${esc(worst.n)} <small>· ${heDay(worst.d)}</small></span></div>
+    </section>`;
+  }).join('');
+
+  const st = D.players.map(n => ({ n, ...streaks(n) }));
+  const longest = [...st].sort((a, b) => b.longest - a.longest)[0];
+  const current = [...st].sort((a, b) => b.cur - a.cur)[0];
+  const general = `<section class="card"><h2>🔥 רצפים</h2>
+    ${current?.cur ? `<div class="rec"><span class="k">הרצף הנוכחי הכי ארוך</span><span class="v">${current.cur} ימים</span><span class="w">${esc(current.n)}</span></div>` : ''}
+    ${longest ? `<div class="rec"><span class="k">הרצף הכי ארוך אי פעם</span><span class="v">${longest.longest} ימים</span><span class="w">${esc(longest.n)}</span></div>` : ''}
+    <div class="rec"><span class="k">ימים עם תוצאות</span><span class="v">${D.days.length}</span><span class="w"><small>מאז ${D.days[0] ? heDay(D.days[0]) : '—'}</small></span></div>
+  </section>`;
+  return `<div class="grid">${medalTable}${general}</div><div class="sec-title">שיאים לפי משחק</div><div class="grid">${gameCards}</div>`;
+}
+
+// ---------- routing ----------
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const [tab, arg] = h.split('/');
+  const t = ['today', 'week', 'players', 'records', 'player'].includes(tab) ? tab : 'today';
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (t === 'player' ? 'players' : t)));
+  const main = $('#main');
+  main.innerHTML = t === 'today' ? renderToday() : t === 'week' ? renderWeek() : t === 'players' ? renderPlayers()
+    : t === 'player' ? renderPlayer(arg || '') : renderRecords();
+  if (t === 'today') {
+    $('#prevDay').onclick = () => { viewDay = addDays(viewDay || D.today, -1); route(); };
+    $('#nextDay').onclick = () => { viewDay = addDays(viewDay || D.today, 1); route(); };
+  }
+  main.querySelectorAll('[data-player]').forEach(b => b.onclick = () => { location.hash = 'player/' + encodeURIComponent(b.dataset.player); });
+  main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  if (b.dataset.tab === 'today') viewDay = null;
+  location.hash = b.dataset.tab;
+});
+addEventListener('hashchange', () => { route(); if (location.hash.startsWith('#player/')) scrollTo(0, 0); });
+
+async function load() {
+  try {
+    const raw = await (await fetch('data.json?t=' + Date.now(), { cache: 'no-store' })).json();
+    D = prepare(raw);
+    $('#updated').textContent = 'עודכן ' + new Intl.DateTimeFormat('he-IL', { timeZone: TZ, weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(raw.updated));
+    route();
+  } catch (e) {
+    $('#main').innerHTML = '<div class="empty">לא הצלחנו לטעון את התוצאות. נסו לרענן.</div>';
+  }
+}
+load();
+// refresh quietly every 2 minutes while the page is open
+setInterval(() => { if (!document.hidden) load(); }, 120000);
+</script>
+</body>
+</html>
