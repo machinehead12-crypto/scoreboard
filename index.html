@@ -153,8 +153,8 @@ table.medal-t td:nth-child(2) { text-align: start; font-weight: 600; }
     <button class="theme-btn" id="theme" title="מצב תצוגה" aria-label="החלף מצב תצוגה">◐</button>
   </header>
   <nav class="tabs" role="tablist">
-    <button class="tab" role="tab" data-tab="today">היום</button>
-    <button class="tab" role="tab" data-tab="week">השבוע</button>
+    <button class="tab" role="tab" data-tab="week">ממוצע שבועי</button>
+    <button class="tab" role="tab" data-tab="today">תוצאות היום</button>
     <button class="tab" role="tab" data-tab="players">שחקנים</button>
     <button class="tab" role="tab" data-tab="records">שיאים</button>
   </nav>
@@ -253,7 +253,7 @@ function renderToday() {
       <button id="prevDay" aria-label="יום קודם" ${d <= first ? 'disabled' : ''}>→</button>
       <div class="lbl">${d === D.today ? 'היום' : d === addDays(D.today, -1) ? 'אתמול' : heDay(d)}<small>${d === D.today || d === addDays(D.today, -1) ? heDay(d) : d}</small></div>
       <button id="nextDay" aria-label="יום הבא" ${d >= D.today ? 'disabled' : ''}>←</button>
-    </div><div class="grid">${cards}</div>`;
+    </div><p class="note">דירוג לפי התוצאה של היום הזה בלבד · הדירוג לפי ממוצע נמצא בטאב "ממוצע שבועי"</p><div class="grid">${cards}</div>`;
 }
 
 // ---------- week ----------
@@ -421,7 +421,7 @@ function renderRecords() {
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   const [tab, arg] = h.split('/');
-  const t = ['today', 'week', 'players', 'records', 'player'].includes(tab) ? tab : 'today';
+  const t = ['today', 'week', 'players', 'records', 'player'].includes(tab) ? tab : 'week'; // opens on the weekly ranking, like the group summary
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (t === 'player' ? 'players' : t)));
   const main = $('#main');
   main.innerHTML = t === 'today' ? renderToday() : t === 'week' ? renderWeek() : t === 'players' ? renderPlayers()
