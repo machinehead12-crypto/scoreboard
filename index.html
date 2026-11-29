@@ -236,24 +236,25 @@ function renderToday() {
   const first = D.days[0] || D.today;
   const cards = D.games.map(g => {
     const list = withPlaces(D.rows.filter(r => r.d === d && r.g === g).sort((a, b) => b.s - a.s).map(r => ({ ...r, v: r.s })), 'v');
-    // player's weekly average up to that day, for context
+    // everyone's average in this game over the 7 days ending that day — each score is shown against it
     const wk = addDays(d, -6);
+    const week = D.rows.filter(r => r.g === g && r.d >= wk && r.d <= d).map(r => r.s);
+    const groupAvg = week.length ? avg(week) : null;
     const body = list.length ? rankList(list, {
       color: D.gameColor[g],
       subFn: x => {
-        const prev = D.rows.filter(r => r.n === x.n && r.g === g && r.d >= wk && r.d < d).map(r => r.s);
-        if (!prev.length) return '';
-        const diff = x.s - avg(prev);
-        return `<span style="color:${diff >= 0 ? 'var(--good)' : 'var(--bad)'}">${diff >= 0 ? '▲' : '▼'} ${fmtN(Math.abs(diff))}</span> מהממוצע`;
+        if (groupAvg === null) return '';
+        const diff = x.s - groupAvg;
+        return `<span style="color:${diff >= 0 ? 'var(--good)' : 'var(--bad)'}">${diff >= 0 ? '▲' : '▼'} ${fmtN(Math.abs(diff))}</span> מהממוצע של כולם`;
       },
     }) : `<div class="empty">אף אחד עוד לא שיחק</div>`;
-    return `<section class="card"><h2><span class="dot" style="background:${D.gameColor[g]}"></span>${esc(g)}<span class="sub">${list.length ? list.length + ' שחקנים' : ''}</span></h2>${body}</section>`;
+    return `<section class="card"><h2><span class="dot" style="background:${D.gameColor[g]}"></span>${esc(g)}<span class="sub">${list.length && groupAvg !== null ? `ממוצע כולם ${fmtN(groupAvg)}` : ''}</span></h2>${body}</section>`;
   }).join('');
   return `<div class="daybar">
       <button id="prevDay" aria-label="יום קודם" ${d <= first ? 'disabled' : ''}>→</button>
       <div class="lbl">${d === D.today ? 'היום' : d === addDays(D.today, -1) ? 'אתמול' : heDay(d)}<small>${d === D.today || d === addDays(D.today, -1) ? heDay(d) : d}</small></div>
       <button id="nextDay" aria-label="יום הבא" ${d >= D.today ? 'disabled' : ''}>←</button>
-    </div><p class="note">דירוג לפי התוצאה של היום הזה בלבד · הדירוג לפי ממוצע נמצא בטאב "ממוצע שבועי"</p><div class="grid">${cards}</div>`;
+    </div><p class="note">דירוג לפי התוצאה של היום הזה · החץ = כמה מעל או מתחת לממוצע של כולם במשחק ב-7 הימים האחרונים</p><div class="grid">${cards}</div>`;
 }
 
 // ---------- week ----------
