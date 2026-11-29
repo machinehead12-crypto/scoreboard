@@ -495,8 +495,8 @@ async function load() {
   }
 }
 load();
-// refresh quietly every 2 minutes while the page is open
-setInterval(() => { if (!document.hidden) load(); }, 120000);
+// refresh quietly every minute while the page is open
+setInterval(() => { if (!document.hidden) load(); }, 60000);
 </script>
 </body>
 </html>
