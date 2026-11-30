@@ -128,8 +128,9 @@ ol.rank li:first-child { border-top: 0; }
 .phead .meta { color: var(--muted); font-size: 13px; }
 .big-stats { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); margin-bottom: 14px; }
 .big-stats .stat b { font-size: 22px; }
-h2.sec { font-size: 17px; margin: 22px 2px 6px; }
-h2.sec:first-child { margin-top: 4px; }
+.seg { display: flex; gap: 4px; padding: 4px; margin: 2px 0 12px; border-radius: 12px; background: var(--line); }
+.seg button { flex: 1; border: 0; padding: 8px; border-radius: 9px; font: inherit; font-size: 14px; background: transparent; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
 table.gt { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.gt th { color: var(--muted); font-weight: 500; font-size: 12px; text-align: start; padding: 4px 4px 8px; }
 table.gt td { padding: 6px 4px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
@@ -466,12 +467,13 @@ function renderRecords() {
 
 // ---------- side games ("משחקים חרא"): same daily + weekly views, on their own data ----------
 let S; // side games data
-function renderSide() {
+function renderSide(view) {
   if (!S.games.length || !S.rows.length) return `<div class="empty">עוד אין תוצאות במשחקים האלה</div>`;
+  const daily = view === 'today';
+  const toggle = `<div class="seg"><button data-go="side" aria-pressed="${!daily}">ממוצע שבועי</button><button data-go="side/today" aria-pressed="${daily}">תוצאות היום</button></div>`;
   const main = D; D = S; // the daily/weekly renderers read D
   try {
-    const today = renderToday().replace(/<p class="note">[\s\S]*?<\/p>/, '<p class="note">דירוג לפי התוצאה של היום הזה</p>');
-    return `<h2 class="sec">תוצאות היום</h2>${today}<h2 class="sec">ממוצע שבועי</h2>${renderWeek()}`;
+    return toggle + (daily ? renderToday().replace(/<p class="note">[\s\S]*?<\/p>/, '<p class="note">דירוג לפי התוצאה של היום הזה</p>') : renderWeek());
   } finally { D = main; }
 }
 
@@ -484,7 +486,7 @@ function route() {
   document.querySelector('.tab[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); // narrow screens scroll the tab bar
   const main = $('#main');
   main.innerHTML = t === 'today' ? renderToday() : t === 'week' ? renderWeek() : t === 'players' ? renderPlayers()
-    : t === 'player' ? renderPlayer(arg || '') : t === 'side' ? renderSide() : renderRecords();
+    : t === 'player' ? renderPlayer(arg || '') : t === 'side' ? renderSide(arg) : renderRecords();
   if ($('#prevDay')) {
     $('#prevDay').onclick = () => { viewDay = addDays(viewDay || D.today, -1); route(); };
     $('#nextDay').onclick = () => { viewDay = addDays(viewDay || D.today, 1); route(); };
