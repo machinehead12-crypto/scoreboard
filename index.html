@@ -469,8 +469,8 @@ function renderRecords() {
 let S; // side games data
 function renderSide(view) {
   if (!S.games.length || !S.rows.length) return `<div class="empty">עוד אין תוצאות במשחקים האלה</div>`;
-  const daily = view === 'today';
-  const toggle = `<div class="seg"><button data-go="side" aria-pressed="${!daily}">ממוצע שבועי</button><button data-go="side/today" aria-pressed="${daily}">תוצאות היום</button></div>`;
+  const daily = view !== 'week'; // daily first
+  const toggle = `<div class="seg"><button data-go="side" aria-pressed="${daily}">תוצאות היום</button><button data-go="side/week" aria-pressed="${!daily}">ממוצע שבועי</button></div>`;
   const main = D; D = S; // the daily/weekly renderers read D
   try {
     return toggle + (daily ? renderToday().replace(/<p class="note">[\s\S]*?<\/p>/, '<p class="note">דירוג לפי התוצאה של היום הזה</p>') : renderWeek());
