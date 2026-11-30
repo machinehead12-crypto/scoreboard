@@ -128,6 +128,8 @@ ol.rank li:first-child { border-top: 0; }
 .phead .meta { color: var(--muted); font-size: 13px; }
 .big-stats { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); margin-bottom: 14px; }
 .big-stats .stat b { font-size: 22px; }
+h2.sec { font-size: 17px; margin: 22px 2px 6px; }
+h2.sec:first-child { margin-top: 4px; }
 table.gt { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.gt th { color: var(--muted); font-weight: 500; font-size: 12px; text-align: start; padding: 4px 4px 8px; }
 table.gt td { padding: 6px 4px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
@@ -168,6 +170,7 @@ table.medal-t td:nth-child(2) { text-align: start; font-weight: 600; }
     <button class="tab" role="tab" data-tab="today">תוצאות היום</button>
     <button class="tab" role="tab" data-tab="players">שחקנים</button>
     <button class="tab" role="tab" data-tab="records">שיאים</button>
+    <button class="tab" role="tab" data-tab="side">משחקים חרא 💩</button>
   </nav>
   <main id="main"><div class="loading">טוען תוצאות…</div></main>
 </div>
@@ -461,16 +464,28 @@ function renderRecords() {
   return `<div class="grid">${medalTable}${general}</div><div class="sec-title">שיאים לפי משחק</div><div class="grid">${gameCards}</div>`;
 }
 
+// ---------- side games ("משחקים חרא"): same daily + weekly views, on their own data ----------
+let S; // side games data
+function renderSide() {
+  if (!S.games.length || !S.rows.length) return `<div class="empty">עוד אין תוצאות במשחקים האלה</div>`;
+  const main = D; D = S; // the daily/weekly renderers read D
+  try {
+    const today = renderToday().replace(/<p class="note">[\s\S]*?<\/p>/, '<p class="note">דירוג לפי התוצאה של היום הזה</p>');
+    return `<h2 class="sec">תוצאות היום</h2>${today}<h2 class="sec">ממוצע שבועי</h2>${renderWeek()}`;
+  } finally { D = main; }
+}
+
 // ---------- routing ----------
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   const [tab, arg] = h.split('/');
-  const t = ['today', 'week', 'players', 'records', 'player'].includes(tab) ? tab : 'week'; // opens on the weekly ranking, like the group summary
+  const t = ['today', 'week', 'players', 'records', 'player', 'side'].includes(tab) ? tab : 'week'; // opens on the weekly ranking, like the group summary
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (t === 'player' ? 'players' : t)));
+  document.querySelector('.tab[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); // narrow screens scroll the tab bar
   const main = $('#main');
   main.innerHTML = t === 'today' ? renderToday() : t === 'week' ? renderWeek() : t === 'players' ? renderPlayers()
-    : t === 'player' ? renderPlayer(arg || '') : renderRecords();
-  if (t === 'today') {
+    : t === 'player' ? renderPlayer(arg || '') : t === 'side' ? renderSide() : renderRecords();
+  if ($('#prevDay')) {
     $('#prevDay').onclick = () => { viewDay = addDays(viewDay || D.today, -1); route(); };
     $('#nextDay').onclick = () => { viewDay = addDays(viewDay || D.today, 1); route(); };
   }
@@ -478,7 +493,7 @@ function route() {
   main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
-  if (b.dataset.tab === 'today') viewDay = null;
+  if (b.dataset.tab === 'today' || b.dataset.tab === 'side') viewDay = null;
   location.hash = b.dataset.tab;
 });
 addEventListener('hashchange', () => { route(); if (location.hash.startsWith('#player/')) scrollTo(0, 0); });
@@ -487,6 +502,7 @@ async function load() {
   try {
     const raw = await (await fetch('data.json?t=' + Date.now(), { cache: 'no-store' })).json();
     D = prepare(raw);
+    S = prepare({ ...raw, games: raw.sideGames || [] });
     $('#updated').textContent = 'עודכן ' + new Intl.DateTimeFormat('he-IL', { timeZone: TZ, weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(raw.updated));
     route();
   } catch (e) {
