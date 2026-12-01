@@ -105,6 +105,18 @@ ol.rank li:first-child { border-top: 0; }
 .h2h .split { grid-column: 1 / -1; display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--surface-2); }
 .h2h .split i { display: block; height: 100%; }
 .h2h .sub2 { grid-column: 1 / -1; font-size: 12px; color: var(--muted); margin-top: -1px; }
+.h2h .tally { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: -2px; }
+.h2h .tally b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.h2h .tally .w b { color: var(--good); } .h2h .tally .l b { color: var(--bad); }
+.h2h .games { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.gchip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; background: var(--surface-2); border: 1px solid var(--line); }
+.gchip.up { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); background: color-mix(in srgb, var(--good) 10%, var(--surface)); }
+.gchip.down { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
+.gchip .sc { font-weight: 700; font-variant-numeric: tabular-nums; direction: rtl; unicode-bidi: isolate; }
+.gchip .sc .w { color: var(--good); } .gchip .sc .l { color: var(--bad); } .gchip .sc .t { color: var(--muted); font-weight: 500; }
+.h2h-note { font-size: 12.5px; color: var(--muted); margin: -6px 0 6px; }
+.h2h-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: -4px 0 6px; }
+.h2h-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-inline-end: 5px; vertical-align: 0; }
 .unranked { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 13px; }
 .empty { color: var(--muted); text-align: center; padding: 18px 0; }
 .note { color: var(--muted); font-size: 13px; margin: -4px 0 14px; text-align: center; }
@@ -403,21 +415,29 @@ function headToHead(n) {
     if (s === undefined) continue;
     const o = (vs[r.n] ||= { w: 0, l: 0, t: 0, games: {} });
     if (s > r.s) o.w++; else if (s < r.s) o.l++; else o.t++;
-    const og = (o.games[r.g] ||= { w: 0, l: 0 });
-    if (s > r.s) og.w++; else if (s < r.s) og.l++;
+    const og = (o.games[r.g] ||= { w: 0, l: 0, t: 0 });
+    if (s > r.s) og.w++; else if (s < r.s) og.l++; else og.t++;
   }
   const list = Object.entries(vs).map(([o, x]) => ({ o, ...x, total: x.w + x.l + x.t }))
     .filter(x => x.total).sort((a, b) => b.total - a.total);
   if (!list.length) return '';
-  return `<section class="card"><h2>⚔️ ראש בראש<span class="sub">כל יום ששניכם שיחקתם באותו משחק</span></h2>
+  // right to left like the bar: wins (green), ties (grey, only if any), losses (red)
+  const score = x => `<span class="sc"><span class="w">${x.w}</span>${x.t ? `–<span class="t">${x.t}</span>` : ''}–<span class="l">${x.l}</span></span>`;
+  return `<section class="card"><h2>⚔️ ראש בראש</h2>
+    <div class="h2h-note">כל יום ששניכם שיחקתם באותו משחק נחשב משחק אחד, והציון הגבוה מנצח.</div>
+    <div class="h2h-legend"><span><i style="background:var(--good)"></i>ניצחונות של ${esc(n)}</span><span><i style="background:var(--bad)"></i>הפסדים</span><span><i style="background:var(--faint)"></i>תיקו</span></div>
     ${list.map(x => {
       const pct = Math.round(100 * (x.w + x.t / 2) / x.total);
-      const perGame = D.games.filter(g => x.games[g]).map(g => `${esc(g)} ${x.games[g].w}/${x.games[g].w + x.games[g].l}`).join(' · ');
+      const chips = D.games.filter(g => x.games[g]).map(g => {
+        const y = x.games[g];
+        return `<span class="gchip ${y.w > y.l ? 'up' : y.w < y.l ? 'down' : ''}" title="${esc(g)}: ${y.w} ניצחונות, ${y.l} הפסדים${y.t ? `, ${y.t} תיקו` : ''}">${esc(g)} ${score(y)}</span>`;
+      }).join('');
       return `<div class="h2h">
-        <span class="nm">מול <a href="#player/${encodeURIComponent(x.o)}">${esc(x.o)}</a></span>
+        <span class="nm">מול <a href="#player/${encodeURIComponent(x.o)}">${esc(x.o)}</a> <span style="color:var(--muted);font-weight:400;font-size:13px">· ${x.total} משחקים</span></span>
         <span class="rec2" style="color:${pct > 50 ? 'var(--good)' : pct < 50 ? 'var(--bad)' : 'var(--muted)'}">${pct}%</span>
         <div class="split"><i style="width:${100 * x.w / x.total}%;background:var(--good)"></i><i style="width:${100 * x.t / x.total}%;background:var(--faint)"></i><i style="width:${100 * x.l / x.total}%;background:var(--bad)"></i></div>
-        <span class="sub2">${x.w} ניצחונות · ${x.l} הפסדים${x.t ? ` · ${x.t} תיקו` : ''} — ${perGame}</span>
+        <div class="tally"><span class="w"><b>${x.w}</b> ניצחונות${x.t ? ` · ${x.t} תיקו` : ''}</span><span class="l"><b>${x.l}</b> הפסדים</span></div>
+        <div class="games">${chips}</div>
       </div>`;
     }).join('')}
   </section>`;
